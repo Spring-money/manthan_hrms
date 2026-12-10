@@ -1,7 +1,8 @@
 """Per-client pilot configuration (Sprint 8 package).
 
 The same setup code builds every client site; `manthan_hrms_client` in the site's site_config.json
-picks the client (sites without it are Prudeno Wealth):
+picks the client. A site without it has no client: no desk brand, and setup refuses to run (never
+another firm's name, logo or colours by default):
 
     bench --site nswealth.localhost set-config manthan_hrms_client ns-wealth
 
@@ -11,7 +12,6 @@ Kept free of site-level imports: the branding boot hook reads it on every desk l
 import frappe
 
 MODULE_PROFILE = "Manthan HR Only"
-DEFAULT_CLIENT = "prudeno-wealth"
 
 CLIENTS = {
 	"prudeno-wealth": {
@@ -30,17 +30,17 @@ CLIENTS = {
 
 
 def get_client_key(strict=False):
-	"""strict: refuse to guess on a dedicated client site. Setup code passes it, so a site whose
-	manthan_hrms_client was never set fails loudly instead of being built as the default client."""
+	"""The site's client key, or None when site_config has none. strict (setup code): refuse to run
+	without one, so a site is never built as some other firm."""
 	key = frappe.conf.get("manthan_hrms_client")
 	if not key:
-		if strict and frappe.conf.get("manthan_hrms_dedicated_site"):
+		if strict:
 			frappe.throw(
-				f"Site {frappe.local.site} is a dedicated client site but site_config.json has no "
-				f"manthan_hrms_client. Set it before running setup:\n"
+				f"Site {frappe.local.site} has no manthan_hrms_client in site_config.json. "
+				f"Set it before running setup:\n"
 				f"    bench --site {frappe.local.site} set-config manthan_hrms_client <{'|'.join(CLIENTS)}>"
 			)
-		key = DEFAULT_CLIENT
+		return None
 	if key not in CLIENTS:
 		frappe.throw(f"Unknown manthan_hrms_client {key!r} in site_config.json, expected one of: {', '.join(CLIENTS)}")
 	return key
@@ -48,4 +48,4 @@ def get_client_key(strict=False):
 
 def get_client(strict=False):
 	key = get_client_key(strict)
-	return frappe._dict(CLIENTS[key], key=key)
+	return frappe._dict(CLIENTS[key], key=key) if key else None
