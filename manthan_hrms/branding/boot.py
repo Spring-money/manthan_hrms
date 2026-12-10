@@ -24,9 +24,10 @@ def is_manthan_user(user):
 
 
 def get_desk_brand(user):
-	if not is_manthan_user(user):
-		return None
-	return get_brand(get_client().brand)
+	client = get_client()
+	if not client or not is_manthan_user(user):
+		return None  # no client configured: plain desk, never another firm's brand
+	return get_brand(client.brand)
 
 
 def extend_bootinfo(bootinfo):
@@ -53,7 +54,7 @@ def apply_site_branding():
 			"Set manthan_hrms_dedicated_site in site_config.json only on a dedicated client site."
 		)
 
-	brand = get_brand(get_client().brand)
+	brand = get_brand(get_client(strict=True).brand)
 	website = frappe.get_single("Website Settings")
 	values = {
 		"app_name": brand.name,
