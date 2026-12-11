@@ -19,7 +19,6 @@ class TestApplySiteBranding(unittest.TestCase):
 		db = MagicMock()
 		db.get_single_value.return_value = None
 		with patch.object(boot, "is_dedicated_site", return_value=True), patch.object(boot, "get_brand", return_value=brand), \
-			patch.object(boot, "get_client", return_value=SimpleNamespace(brand="acme")), \
 			patch.object(boot.frappe, "get_single", return_value=website), patch.object(boot.frappe, "db", db):
 			boot.apply_site_branding()
 		written = website.update.call_args[0][0]
