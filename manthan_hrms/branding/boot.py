@@ -3,7 +3,8 @@
 On a shared site (prudeno-prod.localhost also hosts other Manthan apps and their users) only users on
 the Manthan HR module profile get the brand; Website/Navbar Settings are left alone. A dedicated
 client site sets `manthan_hrms_dedicated_site` in site_config.json: every user gets the desk brand
-and `apply_site_branding` sets the login page logo, favicon, app name and colour.
+and `apply_site_branding` sets the login page logo, favicon and colour. It never writes Website/System Settings
+`app_name`: that is the platform name ("Manthan by Spring Money", set by springmoney), not the firm's.
 """
 
 import frappe
@@ -57,7 +58,6 @@ def apply_site_branding():
 	brand = get_brand(get_client(strict=True).brand)
 	website = frappe.get_single("Website Settings")
 	values = {
-		"app_name": brand.name,
 		"app_logo": brand.logo,
 		"favicon": brand.favicon,
 		"head_html": get_login_head_html(brand),
@@ -66,9 +66,6 @@ def apply_site_branding():
 		website.update(values)
 		website.save(ignore_permissions=True)
 
-	for doctype, field, value in (
-		("Navbar Settings", "app_logo", brand.nav_logo),
-		("System Settings", "app_name", brand.name),
-	):
+	for doctype, field, value in (("Navbar Settings", "app_logo", brand.nav_logo),):
 		if frappe.db.get_single_value(doctype, field) != value:
 			frappe.db.set_single_value(doctype, field, value)
