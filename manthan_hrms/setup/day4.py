@@ -152,7 +152,7 @@ def get_employee_user(first_name):
 
 
 def verify_branding():
-	brand = get_brand(CLIENT.brand)
+	brand = get_brand()
 	checks = [
 		("extend_bootinfo hook registered", "manthan_hrms.branding.boot.extend_bootinfo" in frappe.get_hooks("extend_bootinfo")),
 		("Branding script included on desk", "/assets/manthan_hrms/js/manthan_branding.js" in frappe.get_hooks("app_include_js")),
@@ -166,7 +166,8 @@ def verify_branding():
 	for url in (brand.logo, brand.nav_logo, brand.favicon, "/assets/manthan_hrms/js/manthan_branding.js"):
 		relative = url.removeprefix("/assets/manthan_hrms/")
 		status = get_http_status(url)
-		checks.append((f"{url} on disk and served (HTTP {status})", os.path.exists(os.path.join(public, relative)) and status == 200))
+		on_disk = not url.startswith("/assets/manthan_hrms/") or os.path.exists(os.path.join(public, relative))  # site files: served is enough
+		checks.append((f"{url} on disk and served (HTTP {status})", on_disk and status == 200))
 
 	employee_user = get_employee_user(WALKTHROUGH_EMPLOYEE)[1]
 	for user in (TEST_HR_USER, employee_user):
@@ -450,7 +451,7 @@ def verify_sprint8():
 		checks.append((f"HR user sidebar shows only HR apps (outside: {outside})", not outside))
 
 	if is_dedicated_site():
-		brand = get_brand(CLIENT.brand)
+		brand = get_brand()
 		checks += [
 			(f"Exactly one Company ({frappe.get_all('Company', pluck='name')})", frappe.db.count("Company") == 1),
 			(

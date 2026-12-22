@@ -1,8 +1,8 @@
 """Per-client pilot configuration (Sprint 8 package).
 
 The same setup code builds every client site; `manthan_hrms_client` in the site's site_config.json
-picks the client. A site without it has no client: no desk brand, and setup refuses to run (never
-another firm's name, logo or colours by default):
+picks the client. A site without it has no client and setup refuses to run (never another firm's name by
+default). The desk brand does not come from here: branding/brands.py reads the site's own Firm Branding.
 
     bench --site nswealth.localhost set-config manthan_hrms_client ns-wealth
 
@@ -18,13 +18,11 @@ CLIENTS = {
 		"company_name": "Prudeno Wealth",
 		"company_abbr": "PW",
 		"company_domain": "prudenowealth.example",  # fake domain: no real client data in the pilot
-		"brand": "prudeno",
 	},
 	"ns-wealth": {
 		"company_name": "NS Wealth",
 		"company_abbr": "NSW",
 		"company_domain": "nswealth.example",
-		"brand": "nswealth",
 	},
 }
 
