@@ -5,13 +5,14 @@ the Manthan HR module profile get the brand; Website/Navbar Settings are left al
 client site sets `manthan_hrms_dedicated_site` in site_config.json: every user gets the desk brand
 and `apply_site_branding` sets the login page logo, favicon and colour. It never writes Website/System Settings
 `app_name`: that is the platform name ("Manthan by Spring Money", set by springmoney), not the firm's.
+The brand is this site's own (branding/brands.py reads it from the site's backend), never from code.
 """
 
 import frappe
 
 from manthan_hrms.attendance.checkin import get_session_employee
 from manthan_hrms.branding.brands import get_brand
-from manthan_hrms.setup.clients import MODULE_PROFILE, get_client
+from manthan_hrms.setup.clients import MODULE_PROFILE
 
 
 def is_dedicated_site():
@@ -25,10 +26,9 @@ def is_manthan_user(user):
 
 
 def get_desk_brand(user):
-	client = get_client()
-	if not client or not is_manthan_user(user):
-		return None  # no client configured: plain desk, never another firm's brand
-	return get_brand(client.brand)
+	if not is_manthan_user(user):
+		return None
+	return get_brand()
 
 
 def extend_bootinfo(bootinfo):
@@ -55,7 +55,7 @@ def apply_site_branding():
 			"Set manthan_hrms_dedicated_site in site_config.json only on a dedicated client site."
 		)
 
-	brand = get_brand(get_client(strict=True).brand)
+	brand = get_brand()
 	website = frappe.get_single("Website Settings")
 	values = {
 		"app_logo": brand.logo,

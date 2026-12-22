@@ -1,43 +1,44 @@
-"""Brand assets and colours, taken from manthan-os-monorepo `packages/branding` (tenants/*.ts, assets/*).
+"""Desk brand of this site's own firm, read from the site's backend (owner rule 10-11 Dec 2026: no firm's
+name, logo or colours in code, so no site can see another firm's brand).
 
-Logos are copied into public/images/brands; large PNGs were resized for the desk navbar.
+Source: client_onboarding Firm Branding (brand_name, logo, nav_logo, favicon, primary/primary-dark colour), else
+Firm Legal Details legal_name, else Navbar/Website Settings logos. Anything unset (or client_onboarding not
+installed) falls back to the neutral Manthan look below.
 """
 
 import frappe
 
 ASSETS = "/assets/manthan_hrms/images/brands"
 
-BRANDS = {
-	"manthan": {
-		"name": "Manthan",
-		"logo": f"{ASSETS}/manthan/logo.svg",
-		"nav_logo": f"{ASSETS}/manthan/nav-logo.svg",
-		"favicon": f"{ASSETS}/manthan/favicon.ico",
-		# primary, primaryDark, secondaryDark
-		"shades": ["#30AB84", "#268A6A", "#1E6E55"],
-	},
-	"prudeno": {
-		"name": "Prudeno Wealth",
-		"logo": f"{ASSETS}/prudeno/logo.png",
-		"nav_logo": f"{ASSETS}/prudeno/nav-logo.png",
-		"favicon": f"{ASSETS}/prudeno/favicon.ico",
-		"shades": ["#1DB390", "#0C7987"],
-	},
-	"nswealth": {
-		"name": "NS Wealth",
-		"logo": f"{ASSETS}/nswealth/logo.png",
-		"nav_logo": f"{ASSETS}/nswealth/nav-logo.png",
-		"favicon": f"{ASSETS}/nswealth/favicon.ico",
-		"shades": ["#5B8A37", "#4A702D"],
-	},
+NEUTRAL = {
+	"name": "Manthan",
+	"logo": f"{ASSETS}/manthan/logo.svg",
+	"nav_logo": f"{ASSETS}/manthan/nav-logo.svg",
+	"favicon": f"{ASSETS}/manthan/favicon.ico",
+	# primary, primaryDark, secondaryDark
+	"shades": ["#30AB84", "#268A6A", "#1E6E55"],
 }
 
 # WCAG 1.4.3: Frappe draws white labels on --btn-primary
 MIN_TEXT_CONTRAST = 4.5
 
 
-def get_brand(key):
-	brand = frappe._dict(BRANDS[key], key=key)
+def _single(doctype):
+	"""The single's stored values, {} when its app is not installed on this site."""
+	return (frappe.db.get_singles_dict(doctype) or {}) if frappe.db.exists("DocType", doctype) else {}
+
+
+def get_brand():
+	firm = _single("Firm Branding")
+	website = _single("Website Settings")
+	shades = [c for c in (firm.get("primary_color"), firm.get("primary_dark_color")) if c]
+	brand = frappe._dict(
+		name=firm.get("brand_name") or _single("Firm Legal Details").get("legal_name") or NEUTRAL["name"],
+		logo=firm.get("logo") or website.get("app_logo") or NEUTRAL["logo"],
+		nav_logo=firm.get("nav_logo") or _single("Navbar Settings").get("app_logo") or NEUTRAL["nav_logo"],
+		favicon=firm.get("favicon") or website.get("favicon") or NEUTRAL["favicon"],
+		shades=shades or NEUTRAL["shades"],
+	)
 	brand.primary = brand.shades[0]
 	# first shade dark enough for white text, else the darkest one
 	brand.button = next(
